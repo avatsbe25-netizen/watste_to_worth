@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Waste to Worth: Upcycling & E-Waste Solutions</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <!-- PWA -->
+  <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiV2FzdGUgdG8gV29ydGgiLCJzaG9ydF9uYW1lIjoiV2FzdGUiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzQ4YTlhNiIsInRoZW1lX2NvbG9yIjoiIzJkNjI0ZCJ9"/>
+  <meta name="theme-color" content="#2d624d">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --clr-bg:#f4f4f9;
+      --clr-text:#2d624d;
+      --clr-accent:#48a9a6;
+      --clr-accent-dark:#2d624d;
+      --clr-pop:#ff7846;
+      --clr-pop-light:#ff915f;
+      --clr-pop-dark:#ff5a1f;
+      --anim-duration:.8s;
+      --anim-ease:cubic-bezier(.4,.7,.2,1.1);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+    @keyframes growWidth{from{width:0}to{width:var(--w)}}
+    @keyframes rotation{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+    @keyframes scroll{from{margin-left:100%}to{margin-left:-100%}}
+
+    body{
+      font-family:'Montserrat','Roboto',sans-serif;
+      background:var(--clr-bg);
+      color:var(--clr-text);
+      line-height:1.6;
+      animation:fadeIn 1s ease forwards;
+    }
+    header,footer{
+      background:var(--clr-accent);
+      color:#fff;
+      padding:1.5rem 2rem;
+      opacity:0;
+      animation:slideUp 1s ease 0s forwards;
+    }
+    header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;}
+    header h1{font-size:1.75rem;}
+    .nav-bar{display:flex;flex-wrap:wrap;gap:.6rem;margin-left:auto;}
+    .nav-btn,.btn{
+      background:var(--clr-accent-dark);
+      color:#fff;border:none;border-radius:.3rem;
+      padding:.7rem 1.2rem;font-size:1rem;cursor:pointer;
+      transition:background .18s, transform .2s;
+      animation:slideUp .6s ease .2s backwards;
+    }
+    .nav-btn:hover,.btn:hover{background:var(--clr-pop);transform:scale(1.1);}
+    .btn{background:var(--clr-pop);}
+    .btn:hover{transform:translateY(-3px) scale(1.05);}
+    main{max-width:1200px;margin:0 auto;padding:2rem 1rem;}
+    .hero{
+      background:linear-gradient(rgba(44,98,77,.85),rgba(72,169,166,.75)),
+                 url("https://images.unsplash.com/photo-1464983953574-0892a716854b?fit=crop&w=1050&q=80") center/cover;
+      color:#fff;text-align:center;border-radius:.5rem;
+      padding:4rem 1.5rem 6rem;
+      opacity:0;
+      animation:slideUp var(--anim-duration) var(--anim-ease) .1s forwards;
+    }
+    .hero h2{font-size:2.3rem;margin-bottom:.5rem;}
+    .hero p{font-size:1.2rem;margin-bottom:1.2rem;}
+    #counter{font-weight:700;color:#fff;}
+
+    /* --- TICKER --- */
+    #ticker{overflow:hidden;height:28px;background:var(--clr-accent-dark);color:#fff;font-size:.9rem;display:flex;align-items:center;}
+    #ticker div{white-space:nowrap;animation:scroll 20s linear infinite;}
+
+    /* --- CITY SELECTOR / CHARTS --- */
+    #citySelector, .chart-card, .card{
+      background:#fff;border-radius:.5rem;padding:1.5rem;margin:2rem 0;
+      box-shadow:0 4px 18px rgba(0,0,0,.06);
+      opacity:0;transform:translateY(40px);
+      transition:transform .4s, box-shadow .4s;
+    }
+    #citySelector.in-view, .chart-card.in-view, .card.in-view{animation:slideUp var(--anim-duration) var(--anim-ease) forwards;}
+    #citySelector:hover, .chart-card:hover, .card:hover{box-shadow:0 8px 28px rgba(0,0,0,.09);transform:translateY(-4px);}
+    #citySelect{width:100%;max-width:280px;padding:.6rem .9rem;border:1px solid #ccc;border-radius:.35rem;font-size:1rem;cursor:pointer;appearance:none;background:#fff url('data:image/svg+xml;utf8,<svg fill="gray" height="16" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 10px center/16px;}
+    #chartsWrap{display:grid;gap:2rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:2rem 0;}
+    .loader{width:48px;height:48px;border:5px solid var(--clr-accent);border-bottom-color:transparent;border-radius:50%;display:inline-block;box-sizing:border-box;animation:rotation 1s linear infinite;}
+
+    /* --- PIE CHART (MEDIUM) --- */
+    #pieChart{max-height:280px;margin:0 auto;}
+
+    /* --- MAP --- */
+    #centresMap{width:100%;height:300px;border:0;border-radius:6px;}
+
+    /* --- FOOTER --- */
+    footer{animation-delay:.2s;}
+    .footer-links a{color:#e0f7fa;margin:0 .5rem;transition:color .3s;}
+    .footer-links a:hover{color:var(--clr-pop);}
+
+    /* --- MODAL --- */
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(44,98,77,.32);z-index:2000;justify-content:center;align-items:center;}
+    .modal-active{display:flex;}
+    .modal-content{background:#fff;border-radius:1rem;padding:2rem;width:90vw;max-width:700px;max-height:80vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.18);animation:slideUp .4s var(--anim-ease) forwards;position:relative;}
+    .close-btn{position:absolute;top:1.2rem;right:1rem;background:none;border:none;font-size:1.5rem;color:#ccc;cursor:pointer;transition:color .3s;}
+    .close-btn:hover{color:var(--clr-pop);}
+    .modal-content h4{margin-top:0;color:var(--clr-accent-dark);}
+    .modal-content ul{padding-left:1.2rem;margin:.5rem 0 1.2rem;}
+    .modal-content li{margin:.4rem 0;}
+    .modal-content p{margin:.6rem 0 1rem;}
+
+    /* --- COOKIE BANNER --- */
+    #cookieBanner{position:fixed;bottom:0;left:0;right:0;background:var(--clr-accent-dark);color:#fff;padding:1rem;display:flex;justify-content:space-between;align-items:center;transform:translateY(100%);transition:transform .4s;}
+    #cookieBanner.show{transform:translateY(0);}
+    #cookieBanner button{background:var(--clr-pop);border:none;padding:.5rem 1rem;border-radius:4px;color:#fff;cursor:pointer;}
+
+    /* --- DARK MODE --- */
+    body.dark{--clr-bg:#121212;--clr-text:#c8e6c9;--clr-accent:#00796b;--clr-accent-dark:#004d40;--clr-pop:#ff7043;--clr-pop-light:#ff8a65;--clr-pop-dark:#d84315;}
+    body.dark .chart-card,body.dark .card{background:#1e1e1e;color:#e0e0e0;}
+    body.dark .bar-ewaste{background:#ef5350;}body.dark .bar-plastic{background:#42a5f5;}body.dark .bar-bio{background:#66bb6a;}
+
+    /* --- PRINT --- */
+    @media print{
+      header,footer,#citySelector,.btn,.nav-btn,#ticker,#cookieBanner{display:none}
+      body{background:#fff;color:#000}
+      .chart-card{box-shadow:none;border:1px solid #000}
+    }
+  </style>
+</head>
+<body>
+  <!-- Google Analytics stub -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','GA_MEASUREMENT_ID');</script>
+
+  <header>
+    <h1>Waste to Worth</h1>
+    <nav class="nav-bar">
+      <button class="nav-btn" onclick="showModal('about')">About</button>
+      <button class="nav-btn" onclick="showModal('plastic')">Plastic by City</button>
+      <button class="nav-btn" onclick="showModal('ewaste')">E-Waste by City</button>
+      <button class="nav-btn" onclick="showModal('upcycle')">DIY Upcycling</button>
+      <button class="nav-btn" onclick="showModal('blog')">Blog</button>
+      <button class="nav-btn" onclick="showModal('action')">Take Action</button>
+      <button id="darkBtn" class="nav-btn" title="Dark mode">🌙</button>
+      <button id="langBtn" class="nav-btn" title="हिन्दी">हिन्दी</button>
+    </nav>
+  </header>
+
+  <!-- News Ticker -->
+  <div id="ticker"><div>♻️ India bans single-use plastics from July 2025 • 📱 E-waste recycling target raised to 70% • 🌱 Ludhiana gets new bio-digestor plant</div></div>
+
+  <main>
+    <section class="hero">
+      <h2><span id="counter">0</span>+ kg Diverted</h2>
+      <p data-en="Empowering Indian cities to upcycle, manage e-waste, and protect our planet." data-hi="भारतीय शहरों को अपसाइक्लिंग, ई-कचरा प्रबंधन और ग्रह की रक्षा करने के लिए सशक्त बनाना।">Empowering Indian cities to upcycle, manage e-waste, and protect our planet.</p>
+      <button class="btn" onclick="showModal('upcycle')">Start Upcycling</button>
+    </section>
+
+    <!-- City Selector -->
+    <section id="citySelector" class="card">
+      <h3 data-en="Find your city" data-hi="अपना शहर चुनें">Find your city</h3>
+      <select id="citySelect" onchange="showCharts()">
+        <option disabled selected value="">Choose city</option>
+        <option>Delhi</option><option>Mumbai</option><option>Bengaluru</option>
+        <option>Pune</option><option>Kolkata</option><option>Chennai</option>
+        <option>Hyderabad</option><option>Ahmedabad</option>
+        <option>Patiala</option><option>Ludhiana</option>
+      </select>
+    </section>
+
+    <!-- Charts Output -->
+    <div id="chartsWrap"></div>
+
+    <!-- Small Pie Chart -->
+    <section class="card">
+      <h4>Waste Break-up (Tonnes / day)</h4>
+      <canvas id="pieChart" style="max-height:250px"></canvas>
+    </section>
+    <!-- Nearest Centres Map -->
+    <section class="card">
+      <h4>Nearest Recycling Centres</h4>
+      <iframe id="centresMap" loading="lazy" style="width:100%;height:300px;border:0;border-radius:6px;"></iframe>
+    </section>
+
+    <!-- Contact -->
+    <section class="card contact-info">
+      <h3 data-en="Contact Us" data-hi="संपर्क करें">Contact Us</h3>
+      <p>Email: <a href="mailto:info@wastetoworth.in">info@wastetoworth.in</a></p>
+      <p data-en="Follow us:" data-hi="हमें फॉलो करें:">Follow us:
+        <a href="https://instagram.com/wastetoworth" target="_blank" rel="noopener">Instagram</a> |
+        <a href="https://twitter.com/wastetoworth" target="_blank" rel="noopener">Twitter</a>
+      </p>
+    </section>
+
+    <!-- Modal -->
+    <div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+      <div class="modal-content" id="modalContent" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="closeModal(event)" aria-label="Close modal">&times;</button>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <span data-en="Waste to Worth | Data from government and public sources" data-hi="Waste to Worth | सरकारी और सार्वजनिक स्रोतों से डेटा">Waste to Worth | Data from government and public sources</span>
+    </div>
+    <p style="margin-top:1rem">© 2025 Waste to Worth</p>
+  </footer>
+
+  <!-- Cookie Banner -->
+  <div id="cookieBanner">
+    <span data-en="We use cookies to improve your experience." data-hi="हम आपके अनुभव को बेहतर बनाने के लिए कुकीज़ का उपयोग करते हैं।">We use cookies to improve your experience.</span>
+    <button onclick="acceptCookies()">OK</button>
+  </div>
+
+  <script>
+    /* ----------  CITY WASTE DATA (T/day) ---------- */
+    let wasteData={
+      Delhi:{ewaste:2100,plastic:1113,bio:320},
+      Mumbai:{ewaste:2400,plastic:1050,bio:410},
+      Bengaluru:{ewaste:1010,plastic:900,bio:290},
+      Pune:{ewaste:560,plastic:600,bio:180},
+      Kolkata:{ewaste:880,plastic:429,bio:220},
+      Chennai:{ewaste:900,plastic:429,bio:205},
+      Hyderabad:{ewaste:620,plastic:380,bio:170},
+      Ahmedabad:{ewaste:720,plastic:370,bio:160},
+      Patiala:{ewaste:85,plastic:110,bio:45},
+      Ludhiana:{ewaste:140,plastic:155,bio:60}
+    };
+    /* External JSON fallback */
+    fetch('cities.json').then(r=>r.json()).then(d=>wasteData={...wasteData,...d}).catch(()=>{});
+
+    /* ---------- MODAL CONTENT ---------- */
+    const POPUP_CONTENT={
+      about:`
+        <h4>About Upcycling & E-Waste</h4>
+        <p>Upcycling is the creative reuse of discarded products or materials to create new items of higher quality or value than the original. Unlike recycling, which often breaks materials down, upcycling maintains the integrity of the original product while giving it a new life.</p>
+        <p><strong>Why it matters in India:</strong></p>
+        <ul>
+          <li>India generates ~3.2 million tonnes of e-waste annually (third largest globally).</li>
+          <li>Only 22.7 % is formally recycled; the rest ends up in landfills or informal sectors where toxic recovery methods harm health & soil.</li>
+          <li>Upcycling creates rural & urban livelihoods, reduces raw-material demand and cuts CO₂ emissions.</li>
+        </ul>
+        <p><strong>Our mission</strong> is to make city-wise waste data transparent, connect citizens to certified recycling centres and inspire DIY upcycling that turns “trash to cash”.</p>
+      `,
+      plastic:`
+        <h4>Plastic Waste in Major Indian Cities</h4>
+        <p>Plastic accounts for 8 % of total solid waste generated in India. Below are daily plastic-waste figures for the cities we track:</p>
+        <ul>
+          <li>Delhi – 1,113 tonnes/day</li>
+          <li>Mumbai – 1,050 tonnes/day</li>
+          <li>Bengaluru – 900 tonnes/day</li>
+          <li>Pune – 600 tonnes/day</li>
+          <li>Kolkata – 429 tonnes/day</li>
+          <li>Chennai – 429 tonnes/day</li>
+          <li>Hyderabad – 380 tonnes/day</li>
+          <li>Ahmedabad – 370 tonnes/day</li>
+          <li>Ludhiana – 155 tonnes/day</li>
+          <li>Patiala – 110 tonnes/day</li>
+        </ul>
+        <p><strong>What can you do?</strong></p>
+        <ul>
+          <li>Carry a reusable bag & bottle.</li>
+          <li>Refuse single-use straws & cutlery.</li>
+          <li>Segregate clean plastic (recycling code ♷ 1-7) and drop it at the nearest <em>ghanta-ghar</em> or branded store take-back bin.</li>
+          <li>Try our <a href="#" onclick="showModal('upcycle')">DIY plastic upcycling ideas</a>.</li>
+        </ul>
+      `,
+      ewaste:`
+        <h4>E-Waste Generation & Hazards</h4>
+        <p>Electronic waste is the fastest-growing waste stream in India, growing 30 % year-on-year. One improperly disposed mobile can pollute 6 lakh litres of ground-water!</p>
+        <p><strong>City-wise daily e-waste (tonnes):</strong></p>
+        <ul>
+          <li>Mumbai – 2,400 T/day (≈ 24 % of India’s total)</li>
+          <li>Delhi – 2,100 T/day</li>
+          <li>Bengaluru – 1,010 T/day</li>
+          <li>Chennai – 900 T/day</li>
+          <li>Kolkata – 880 T/day</li>
+          <li>Ahmedabad – 720 T/day</li>
+          <li>Hyderabad – 620 T/day</li>
+          <li>Pune – 560 T/day</li>
+          <li>Ludhiana – 140 T/day</li>
+          <li>Patiala – 85 T/day</li>
+        </ul>
+        <p><strong>Health risks:</strong> Lead, mercury, cadmium & brominated flame-retardants cause kidney damage, neurological disorders and child developmental delays.</p>
+        <p><strong>Responsible disposal:</strong></p>
+        <ul>
+          <li>Use the map below to locate a government-authorised recycler.</li>
+          <li>Hand over only to PROs (Producer Responsibility Organisations) who issue a certificate with a unique EWEC number.</li>
+          <li>Before donating/giving old gadgets, perform a factory reset and remove SD/SIM cards.</li>
+        </ul>
+      `,
+      upcycle:`
+        <h4>DIY Upcycling Ideas</h4>
+        <p>Turn everyday waste into useful or decorative objects while saving money and the planet!</p>
+        <ul>
+          <li><strong>Plastic bottles ➜ Self-watering planters:</strong> Cut the bottom, invert the top, insert a cotton string as a wick, fill with water at the bottom and soil on top.</li>
+          <li><strong>CDs/DVDs ➜ Mosaic coasters:</strong> Break into bits, glue on old cork or plywood, grout and seal.</li>
+          <li><strong>Old keyboard keys ➜ Fun fridge magnets:</strong> Pop out keys, hot-glue small magnets behind.</li>
+          <li><strong>Tin cans ➜ Desk organisers:</strong> Remove label, paint with leftover wall paint, punch two holes and add a rope handle for a rustic pen-stand.</li>
+          <li><strong>Denim jeans ➜ Reversible tote bag:</strong> Cut legs, stitch sides, add straps from belt loops.</li>
+          <li><strong>E-waste PCBs ➜ Geeky key-rings:</strong> Sand edges, drill hole, add key-chain ring; finish with clear varnish for safety.</li>
+        </ul>
+        <p><strong>Community challenge:</strong> Post a picture of your upcycled creation on Instagram with #WasteToWorthDIY and we’ll feature the best makeovers on our blog!</p>
+      `,
+      blog:`
+        <h4>Blog & Community Gallery</h4>
+        <p>Real stories from citizens, schools & start-ups who embraced the circular economy.</p>
+        <h5>Featured stories</h5>
+        <ul>
+          <li><strong>Case Study:</strong> How Delhi’s Seelampur slum turned e-waste sorting into a co-operative business employing 300+ women.</li>
+          <li><strong>School Project:</strong> Bengaluru students built a 7-foot dinosaur from 1,200 milk packets—now displayed in City Museum.</li>
+          <li><strong>Start-up Spotlight:</strong> “Punjab Plastics” converts irrigation pipes into outdoor furniture, saving 400 T plastic/year.</li>
+          <li><strong>Interview:</strong> Meet the 15-year-old from Patiala who invented a bamboo & e-waste Bluetooth speaker.</li>
+        </ul>
+        <h5>Upcoming events</h5>
+        <ul>
+          <li>3-day “Repair-Café” at Pune University – 12-14 Aug 2025</li>
+          <li>Mumbai shoreline clean-up & upcycle workshop – 5 Sep 2025</li>
+        </ul>
+        <p>Want to contribute an article? Email us at <a href="mailto:blog@wastetoworth.in">blog@wastetoworth.in</a> with photos and a 300-word write-up.</p>
+      `,
+      action:`
+        <h4>Take Action Today</h4>
+        <p>Small everyday choices add up. Tick the pledges you can complete right now and earn “kg diverted” points that update the live counter on the home page.</p>
+        <form id="actionForm" onsubmit="logAction(event)">
+          <label><input type="checkbox" name="seg"> I will segregate my household waste into wet & dry bins today.</label><br>
+          <label><input type="checkbox" name="drop"> I dropped my old phone/earphones at a certified e-waste collection centre.</label><br>
+          <label><input type="checkbox" name="share"> I shared an upcycle picture on social media with #WasteToWorthDIY.</label><br>
+          <label><input type="checkbox" name="refuse"> I refused at least one single-use plastic item (bag, straw, cutlery) today.</label><br>
+          <label><input type="checkbox" name="repair"> I repaired/reused an item instead of buying new.</label><br><br>
+          <button class="btn" type="submit">Submit &amp; Earn kg</button>
+        </form>
+        <p><em>Each action earns 0.3 kg towards the national counter. Come back tomorrow and log again!</em></p>
+      `
+    };
+    function showModal(key){
+      const body=document.getElementById('modalBody');
+      body.innerHTML=POPUP_CONTENT[key]||'<h4>Information</h4><p>No info available.</p>';
+      document.getElementById('modalBg').classList.add('modal-active');
+    }
+    function closeModal(e){
+      document.getElementById('modalBg').classList.remove('modal-active');
+    }
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+    /* ---------- COUNTER ---------- */
+    const counter=document.getElementById('counter');
+    let displayCount=parseFloat(localStorage.getItem('displayCount')||0);
+    counter.textContent=Math.floor(displayCount).toLocaleString();
+    function incrementCounter(byKg){
+      displayCount+=byKg;
+      localStorage.setItem('displayCount',displayCount);
+      counter.textContent=Math.floor(displayCount).toLocaleString();
+    }
+
+    /* ---------- ACTION LOG ---------- */
+    function logAction(e){
+      e.preventDefault();
+      const f=e.target;
+      const ticks=[...f.querySelectorAll('input:checked')].length;
+      if(!ticks){alert('Please tick at least one action.');return;}
+      const earned=ticks*0.3;
+      incrementCounter(earned);
+      f.reset();
+      closeModal();
+      alert(`Great! You earned ${earned.toFixed(1)} kg.`);
+    }
+
+    /* ---------- PIE CHART (SMALL) ---------- */
+    let pieChart;
+    function drawPie(city){
+      const ctx=document.getElementById('pieChart');
+      if(pieChart) pieChart.destroy();
+      if(!wasteData[city]) return;
+      const d=wasteData[city];
+      pieChart=new Chart(ctx,{
+        type:'pie',
+        data:{
+          labels:['E-waste','Plastic','Bio-medical'],
+          datasets:[{data:[d.ewaste,d.plastic,d.bio],backgroundColor:['#e74c3c','#3498db','#27ae60']}]
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+      });
+    }
+
+    /* ---------- BARS ---------- */
+    function createBar(label,value,max,cls){
+      const pct=Math.round((value/max)*100);
+      return`<div class="bar ${cls}" style="--w:${pct}%">${label} – ${value} T/day</div>`;
+    }
+    function showCharts(){
+      const city=document.getElementById('citySelect').value;
+      const wrap=document.getElementById('chartsWrap');
+      if(!city||!wasteData[city]){wrap.innerHTML='';drawPie('');return;}
+      const data=wasteData[city];
+      const max=Math.max(data.ewaste,data.plastic,data.bio);
+      wrap.innerHTML='<div class="loader"></div>';
+      setTimeout(()=>{
+        wrap.innerHTML=`
+          <div class="chart-card"><h4>${city} – E-Waste</h4>${createBar('E-waste',data.ewaste,max,'bar-ewaste')}</div>
+          <div class="chart-card"><h4>${city} – Plastic Waste</h4>${createBar('Plastic',data.plastic,max,'bar-plastic')}</div>
+          <div class="chart-card"><h4>${city} – Biomedical Waste</h4>${createBar('Biomedical',data.bio,max,'bar-bio')}</div>`;
+        wrap.querySelectorAll('.chart-card').forEach((card,i)=>{card.style.animationDelay=(i*0.1)+'s';card.classList.add('in-view');});
+        drawPie(city);
+        loadCentresMap(city);
+      },400);
+    }
+
+    /* ---------- NEAREST CENTRES MAP ---------- */
+    function loadCentresMap(city){
+      const names={Delhi:'Delhi,IN',Mumbai:'Mumbai,IN',Bengaluru:'Bengaluru,IN',Pune:'Pune,IN',Kolkata:'Kolkata,IN',Chennai:'Chennai,IN',Hyderabad:'Hyderabad,IN',Ahmedabad:'Ahmedabad,IN',Patiala:'Patiala,IN',Ludhiana:'Ludhiana,IN'};
+      const cityName=names[city]||city;
+      fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(cityName)}&format=json`).then(r=>r.json()).then(d=>{
+        const bb=d[0].boundingbox;
+        document.getElementById('centresMap').src=`https://www.openstreetmap.org/export/embed.html?bbox=${bb[2]},${bb[0]},${bb[3]},${bb[1]}&layer=mapnik&marker=${d[0].lat},${d[0].lon}`;
+      }).catch(()=>{document.getElementById('centresMap').style.display='none';});
+    }
+
+    /* ---------- DARK MODE ---------- */
+    const darkBtn=document.getElementById('darkBtn');
+    darkBtn.onclick=()=>{
+      document.body.classList.toggle('dark');
+      darkBtn.textContent=document.body.classList.contains('dark')?'☀️':'🌙';
+      localStorage.setItem('dark',document.body.classList.contains('dark'));
+    };
+    if(localStorage.getItem('dark')==='true'){document.body.classList.add('dark');darkBtn.textContent='☀️';}
+
+    /* ---------- LANGUAGE SWITCH ---------- */
+    const langBtn=document.getElementById('langBtn');
+    let lang='en';
+    function applyLang(){
+      document.querySelectorAll('[data-en]').forEach(el=>{
+        el.textContent=el.getAttribute(lang==='en'?'data-en':'data-hi');
+      });
+      langBtn.textContent=lang==='en'?'हिन्दी':'English';
+    }
+    function toggleLang(){lang=lang==='en'?'hi':'en';applyLang();localStorage.setItem('lang',lang);}
+    langBtn.onclick=toggleLang;
+    if(localStorage.getItem('lang')==='hi'){lang='hi';applyLang();}
+
+    /* ---------- COOKIE BANNER ---------- */
+    const cookieBanner=document.getElementById('cookieBanner');
+    function acceptCookies(){cookieBanner.classList.remove('show');localStorage.setItem('cookies','accepted');}
+    if(!localStorage.getItem('cookies'))cookieBanner.classList.add('show');
+
+    /* ---------- SCROLL TRIGGER ---------- */
+    const observer=new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{if(entry.isIntersecting)entry.target.classList.add('in-view');});
+    },{threshold:.15});
+    document.querySelectorAll('#citySelector,.chart-card,.card').forEach(el=>observer.observe(el));
+  </script>
+</body>
+</html>
